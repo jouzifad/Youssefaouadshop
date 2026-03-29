@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Plunt Chop ✂️</title>
+
+<style>
+body {font-family:sans-serif;background:#f9f9f9;text-align:center}
+header{background:#111;color:#fff;padding:20px}
+.container{max-width:500px;margin:auto;padding:20px}
+input,select{width:100%;padding:10px;margin:10px 0}
+button{padding:10px;background:#111;color:#fff;border:none;width:100%}
+.hidden{display:none}
+.slot{border:1px solid #000;padding:8px;margin:5px;cursor:pointer}
+.slot.booked{background:#ccc;cursor:not-allowed}
+.slot.selected{background:#111;color:#fff}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1>✂️ Plunt Chop</h1>
+<p>احجز موعدك بسهولة 🔥</p>
+</header>
+
+<div class="container">
+
+<h3>اختار اليوم</h3>
+<input type="date" id="date">
+
+<h3>اختار الوقت</h3>
+<div id="slots"></div>
+
+<h3>الخدمة</h3>
+<select id="service">
+<option value="5">حلاقة - 5 د.ك</option>
+<option value="8">حلاقة + لحية - 8 د.ك</option>
+</select>
+
+<h3>بياناتك</h3>
+<input type="text" id="name" placeholder="اسمك">
+<input type="tel" id="phone" placeholder="رقمك">
+
+<h3>طريقة الدفع</h3>
+<select id="payment">
+<option value="تحويل">تحويل</option>
+<option value="كاش">دفع عند الحضور</option>
+</select>
+
+<p>💳 التحويل على الرقم: 965XXXXXXXX</p>
+
+<input type="file" id="proof">
+
+<button onclick="book()">احجز الحين</button>
+
+<button onclick="openAdmin()">🔒 لوحة الإدارة</button>
+
+<div id="admin" class="hidden"></div>
+
+</div>
+
+<script>
+
+let bookings = JSON.parse(localStorage.getItem("bookings")) || [];
+let selectedTime = null;
+
+// أوقات
+let times = ["12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","00:00","01:00","02:00","03:00"];
+
+function loadSlots(){
+    let date = document.getElementById("date").value;
+    let container = document.getElementById("slots");
+    container.innerHTML = "";
+
+    times.forEach(t=>{
+        let div = document.createElement("div");
+        div.className="slot";
+
+        let booked = bookings.find(b=>b.date===date && b.time===t);
+        if(booked){
+            div.classList.add("booked");
+        }
+
+        div.innerText = t;
+
+        if(!booked){
+            div.onclick=()=>{
+                document.querySelectorAll(".slot").forEach(s=>s.classList.remove("selected"));
+                div.classList.add("selected");
+                selectedTime=t;
+            }
+        }
+
+        container.appendChild(div);
+    });
+}
+
+document.getElementById("date").onchange = loadSlots;
+
+function book(){
+
+let name = document.getElementById("name").value;
+let phone = document.getElementById("phone").value;
+let date = document.getElementById("date").value;
+let service = document.getElementById("service");
+let payment = document.getElementById("payment").value;
+let proof = document.getElementById("proof").files[0];
+
+if(!name || !phone || !date || !selectedTime){
+    alert("تكفى عبي كل البيانات 👀");
+    return;
+}
+
+// منع التكرار
+let exists = bookings.find(b=>b.date===date && b.time===selectedTime);
+if(exists){
+    alert("هالموعد محجوز 🔥 اختار وقت ثاني");
+    return;
+}
+
+let booking = {
+    name,phone,date,
+    time:selectedTime,
+    service:service.options[service.selectedIndex].text,
+    price:service.value,
+    payment,
+    proof: proof ? proof.name : "مافي"
+};
+
+bookings.push(booking);
+localStorage.setItem("bookings", JSON.stringify(bookings));
+
+let msg = `حجز جديد - Plunt Chop
+
+👤 ${name}
+📞 ${phone}
+📅 ${date}
+⏰ ${selectedTime}
+💈 ${booking.service}
+💰 ${booking.price} د.ك
+💳 ${payment}
+🧾 ${booking.proof}`;
+
+window.open(`https://wa.me/965XXXXXXXX?text=${encodeURIComponent(msg)}`);
+
+alert("تم الحجز 🔥 نشوفك على خير");
+
+loadSlots();
+}
+
+// لوحة الإدارة
+function openAdmin(){
+let pass = prompt("حط الرقم السري");
+if(pass!=="1234"){
+    alert("مو لك 🚫");
+    return;
+}
+
+let div = document.getElementById("admin");
+div.classList.remove("hidden");
+
+let html="";
+let total=0;
+
+bookings.forEach((b,i)=>{
+    html+=`
+    <p>
+    ${b.name} | ${b.date} | ${b.time} | ${b.price} د.ك
+    <button onclick="del(${i})">❌</button>
+    </p>`;
+    total+=Number(b.price);
+});
+
+html+=`<h3>💰 الإجمالي: ${total} د.ك</h3>
+<button onclick="clearAll()">🗑️ مسح الكل</button>`;
+
+div.innerHTML=html;
+}
+
+function del(i){
+bookings.splice(i,1);
+localStorage.setItem("bookings", JSON.stringify(bookings));
+openAdmin();
+loadSlots();
+}
+
+function clearAll(){
+if(confirm("متأكد؟")){
+bookings=[];
+localStorage.removeItem("bookings");
+openAdmin();
+loadSlots();
+}
+}
+
+</script>
+
+</body>
+</html>
